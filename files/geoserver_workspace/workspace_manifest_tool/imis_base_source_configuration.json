@@ -156,7 +156,7 @@
                   "@key": "JDBC_VIRTUAL_TABLE",
                   "virtualTable": {
                     "name": "buildings_layer",
-                    "sql": "SELECT  b.*, \r\nb.bin as house_image,\r\nf.name as functional_use_name,\r\nst.type as structure_type_name,\r\nuc.name as use_category_name,\r\nws.source as water_source_name,\r\nlic.community_name as lic_community,\r\nown.owner_gender as owner_gender, \r\nown.owner_contact as owner_contact,\r\nown.nid as NID,\r\nextract(year from NOW()) - extract(year from b.construction_year) as year_extracted,\r\nown.owner_name, \r\nss.map_display,\r\nss.sanitation_system as building_sanitation_system,\r\nt.name as toilet_name\r\nFROM building_info.buildings AS b\r\nLEFT JOIN building_info.owners as own ON own.bin = b.bin\r\nLEFT JOIN building_info.functional_uses as f ON b.functional_use_id = f.id\r\nLEFT JOIN layer_info.low_income_communities as lic ON b.lic_id = lic.id\r\nLEFT JOIN building_info.structure_types  as st ON b.structure_type_id = st.id\r\nLEFT JOIN building_info.use_categorys  as uc ON b.use_category_id = uc.id\r\nLEFT JOIN building_info.water_sources  as ws ON b.water_source_id = ws.id\r\nLEFT JOIN building_info.sanitation_systems AS ss ON ss.id = b.sanitation_system_id\r\nLEFT JOIN fsm.build_toilets AS bt ON bt.bin = b.bin AND bt.deleted_at IS NULL\r\nLEFT JOIN fsm.toilets AS t ON t.id = bt.toilet_id AND t.deleted_at IS NULL\r\nWHERE b.deleted_at is null\n",
+                    "sql": "SELECT  b.*, \r\nb.bin as house_image,\r\nf.name as functional_use_name,\r\net.name as exterior_wall_name,\r\nst.type as structure_type_name,\r\nuc.name as use_category_name,\r\nws.source as water_source_name,\r\nlic.community_name as lic_community,\r\nown.owner_gender as owner_gender, \r\nown.owner_contact as owner_contact,\r\nown.nid as NID,\r\nextract(year from NOW()) - extract(year from b.construction_year) as year_extracted,\r\nown.owner_name, \r\nss.map_display,\r\nss.sanitation_system as building_sanitation_system,\r\nt.name as toilet_name\r\nFROM building_info.buildings AS b\r\nLEFT JOIN building_info.owners as own ON own.bin = b.bin\r\nLEFT JOIN building_info.functional_uses as f ON b.functional_use_id = f.id\r\nLEFT JOIN layer_info.low_income_communities as lic ON b.lic_id = lic.id\r\nLEFT JOIN building_info.exterior_wall_types  as et ON b.exterior_wall_type_id = et.id\r\nLEFT JOIN building_info.structure_types  as st ON b.structure_type_id = st.id\r\nLEFT JOIN building_info.use_categorys  as uc ON b.use_category_id = uc.id\r\nLEFT JOIN building_info.water_sources  as ws ON b.water_source_id = ws.id\r\nLEFT JOIN building_info.sanitation_systems AS ss ON ss.id = b.sanitation_system_id\r\nLEFT JOIN fsm.build_toilets AS bt ON bt.bin = b.bin AND bt.deleted_at IS NULL\r\nLEFT JOIN fsm.toilets AS t ON t.id = bt.toilet_id AND t.deleted_at IS NULL\r\nWHERE b.deleted_at is null\n",
                     "escapeSql": false,
                     "geometry": {
                       "name": "geom",
@@ -234,6 +234,13 @@
                   "maxOccurs": 1,
                   "nillable": true,
                   "binding": "java.lang.String"
+                },
+                {
+                  "name": "exterior_wall_type_id",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
                 },
                 {
                   "name": "structure_type_id",
@@ -510,6 +517,13 @@
                 },
                 {
                   "name": "functional_use_name",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.String"
+                },
+                {
+                  "name": "exterior_wall_name",
                   "minOccurs": 0,
                   "maxOccurs": 1,
                   "nillable": true,
@@ -1832,6 +1846,76 @@
                   "binding": "java.lang.Integer"
                 },
                 {
+                  "name": "no_bricks",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_cement",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_cement_blocks",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_stone_with_mud",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_cane_palm_trunks_mud_sand",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_stone_with_lime_cement",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_other_wall",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_wood_planks_shingles",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_reused_wood",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_walls",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
                   "name": "no_load_bearing",
                   "minOccurs": 0,
                   "maxOccurs": 1,
@@ -2660,6 +2744,76 @@
                 },
                 {
                   "name": "no_rcc_framed",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_bricks",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_cement",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_cement_blocks",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_stone_with_mud",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_cane_palm_trunks_mud_sand",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_stone_with_lime_cement",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_other_wall",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_wood_planks_shingles",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_reused_wood",
+                  "minOccurs": 0,
+                  "maxOccurs": 1,
+                  "nillable": true,
+                  "binding": "java.lang.Integer"
+                },
+                {
+                  "name": "no_walls",
                   "minOccurs": 0,
                   "maxOccurs": 1,
                   "nillable": true,
@@ -4786,7 +4940,7 @@
                 "@key": "JDBC_VIRTUAL_TABLE",
                 "virtualTable": {
                   "name": "buildings_layer",
-                  "sql": "SELECT  b.*, \r\nb.bin as house_image,\r\nf.name as functional_use_name,\r\nst.type as structure_type_name,\r\nuc.name as use_category_name,\r\nws.source as water_source_name,\r\nlic.community_name as lic_community,\r\nown.owner_gender as owner_gender, \r\nown.owner_contact as owner_contact,\r\nown.nid as NID,\r\nextract(year from NOW()) - extract(year from b.construction_year) as year_extracted,\r\nown.owner_name, \r\nss.map_display,\r\nss.sanitation_system as building_sanitation_system,\r\nt.name as toilet_name\r\nFROM building_info.buildings AS b\r\nLEFT JOIN building_info.owners as own ON own.bin = b.bin\r\nLEFT JOIN building_info.functional_uses as f ON b.functional_use_id = f.id\r\nLEFT JOIN layer_info.low_income_communities as lic ON b.lic_id = lic.id\r\nLEFT JOIN building_info.structure_types  as st ON b.structure_type_id = st.id\r\nLEFT JOIN building_info.use_categorys  as uc ON b.use_category_id = uc.id\r\nLEFT JOIN building_info.water_sources  as ws ON b.water_source_id = ws.id\r\nLEFT JOIN building_info.sanitation_systems AS ss ON ss.id = b.sanitation_system_id\r\nLEFT JOIN fsm.build_toilets AS bt ON bt.bin = b.bin AND bt.deleted_at IS NULL\r\nLEFT JOIN fsm.toilets AS t ON t.id = bt.toilet_id AND t.deleted_at IS NULL\r\nWHERE b.deleted_at is null\n",
+                  "sql": "SELECT  b.*, \r\nb.bin as house_image,\r\nf.name as functional_use_name,\r\net.name as exterior_wall_name,\r\nst.type as structure_type_name,\r\nuc.name as use_category_name,\r\nws.source as water_source_name,\r\nlic.community_name as lic_community,\r\nown.owner_gender as owner_gender, \r\nown.owner_contact as owner_contact,\r\nown.nid as NID,\r\nextract(year from NOW()) - extract(year from b.construction_year) as year_extracted,\r\nown.owner_name, \r\nss.map_display,\r\nss.sanitation_system as building_sanitation_system,\r\nt.name as toilet_name\r\nFROM building_info.buildings AS b\r\nLEFT JOIN building_info.owners as own ON own.bin = b.bin\r\nLEFT JOIN building_info.functional_uses as f ON b.functional_use_id = f.id\r\nLEFT JOIN layer_info.low_income_communities as lic ON b.lic_id = lic.id\r\nLEFT JOIN building_info.exterior_wall_types  as et ON b.exterior_wall_type_id = et.id\r\nLEFT JOIN building_info.structure_types  as st ON b.structure_type_id = st.id\r\nLEFT JOIN building_info.use_categorys  as uc ON b.use_category_id = uc.id\r\nLEFT JOIN building_info.water_sources  as ws ON b.water_source_id = ws.id\r\nLEFT JOIN building_info.sanitation_systems AS ss ON ss.id = b.sanitation_system_id\r\nLEFT JOIN fsm.build_toilets AS bt ON bt.bin = b.bin AND bt.deleted_at IS NULL\r\nLEFT JOIN fsm.toilets AS t ON t.id = bt.toilet_id AND t.deleted_at IS NULL\r\nWHERE b.deleted_at is null\n",
                   "escapeSql": false,
                   "geometry": {
                     "name": "geom",
@@ -4864,6 +5018,13 @@
                 "maxOccurs": 1,
                 "nillable": true,
                 "binding": "java.lang.String"
+              },
+              {
+                "name": "exterior_wall_type_id",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
               },
               {
                 "name": "structure_type_id",
@@ -5146,6 +5307,13 @@
                 "binding": "java.lang.String"
               },
               {
+                "name": "exterior_wall_name",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.String"
+              },
+              {
                 "name": "structure_type_name",
                 "minOccurs": 0,
                 "maxOccurs": 1,
@@ -5270,6 +5438,10 @@
               },
               {
                 "name": "imis_base:buildings_layer_well_presence",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:buildings_layer_exterior_wall_type",
                 "workspace": "imis_base"
               }
             ]
@@ -6403,6 +6575,76 @@
                 "binding": "java.lang.Integer"
               },
               {
+                "name": "no_bricks",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_cement",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_cement_blocks",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_stone_with_mud",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_cane_palm_trunks_mud_sand",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_stone_with_lime_cement",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_other_wall",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_wood_planks_shingles",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_reused_wood",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_walls",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
                 "name": "no_load_bearing",
                 "minOccurs": 0,
                 "maxOccurs": 1,
@@ -6540,6 +6782,46 @@
               },
               {
                 "name": "imis_base:grids_layer_no_rcc_framed",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_bricks",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_cement",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_cement_blocks",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_stone_with_mud",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_cane_palm_trunks_mud_sand",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_stone_with_lime_cement",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_other_wall",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_wood_planks_shingles",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_reused_wood",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:grids_layer_no_walls",
                 "workspace": "imis_base"
               },
               {
@@ -7480,6 +7762,76 @@
                 "binding": "java.lang.Integer"
               },
               {
+                "name": "no_bricks",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_cement",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_cement_blocks",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_stone_with_mud",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_cane_palm_trunks_mud_sand",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_stone_with_lime_cement",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_other_wall",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_wood_planks_shingles",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_reused_wood",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
+                "name": "no_walls",
+                "minOccurs": 0,
+                "maxOccurs": 1,
+                "nillable": true,
+                "binding": "java.lang.Integer"
+              },
+              {
                 "name": "no_load_bearing",
                 "minOccurs": 0,
                 "maxOccurs": 1,
@@ -7594,6 +7946,46 @@
             "style": [
               {
                 "name": "imis_base:wards_layer_no_rcc_framed",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_bricks",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_cement",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_cement_blocks",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_stone_with_mud",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_cane_palm_trunks_mud_sand",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_stone_with_lime_cement",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_other_wall",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_wood_planks_shingles",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_reused_wood",
+                "workspace": "imis_base"
+              },
+              {
+                "name": "imis_base:wards_layer_no_walls",
                 "workspace": "imis_base"
               },
               {
@@ -9358,6 +9750,29 @@
     },
     {
       "listing": {
+        "name": "buildings_layer_exterior_wall_type"
+      },
+      "metadata": {
+        "style": {
+          "name": "buildings_layer_exterior_wall_type",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "buildings_layer_exterior_wall_type.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "@mode 'Flat';\n\n/* Base IMIS v1.0.0 */\n\n/* @title Bricks */\n[exterior_wall_type_id = 1] {\n  fill: #FAEF74;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title Cement */\n[exterior_wall_type_id = 2] {\n  fill: #ADD464;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title Cement Blocks */\n[exterior_wall_type_id = 3] {\n  fill: #008000;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title Stone With Mud */\n[exterior_wall_type_id = 4] {\n  fill: #F5BF66;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title Cane/Palm/Trunks/Mud/Sand */\n[exterior_wall_type_id = 5] {\n  fill: #D2B48C;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title Stone With Lime/Cement */\n[exterior_wall_type_id = 6] {\n  fill: #87CEEB;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title Other */\n[exterior_wall_type_id = 7] {\n  fill: #9370DB;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title Wood Planks/Shingles */\n[exterior_wall_type_id = 8] {\n  fill: #CD853F;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title Reused Wood */\n[exterior_wall_type_id = 9] {\n  fill: #A0522D;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title No Walls */\n[exterior_wall_type_id = 10] {\n  fill: #FF6347;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: #000001;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n\n/* @title Unknown */\n[exterior_wall_type_id is null] {\n  fill: #BDBDBD;\n  label: [bin];\n  fill-opacity: 0.4;\n  stroke: black;\n  stroke-width: 0.01;\n  stroke-opacity: 0.4;\n  stroke-linejoin: bevel;\n}\n",
+      "name": "buildings_layer_exterior_wall_type",
+      "updateExisting": true,
+      "format": "CSS"
+    },
+    {
+      "listing": {
         "name": "buildings_layer_flrcount"
       },
       "metadata": {
@@ -10147,6 +10562,246 @@
       "name": "grids_layer_no_pit_holding_tank",
       "format": "CSS",
       "css": "/* Base IMIS v1.0.0 */\r\n\r\n/* @title 0 - 100 */\r\n[no_pit_holding_tank >= 0] [no_pit_holding_tank < 90] {\r\n\tfill: #87CEEB;\r\n}\r\n/* @title 100 - 200 */\r\n[no_pit_holding_tank >= 90] [no_pit_holding_tank < 180] {\r\n\tfill: #1a9641;\r\n}\r\n\r\n/* @title 200 - 300 */\r\n[no_pit_holding_tank >= 180] [no_pit_holding_tank < 270] {\r\n\tfill: #a6d96a;\r\n}\r\n\r\n/* @title 300 - 400 */\r\n[no_pit_holding_tank >= 270] [no_pit_holding_tank < 360] {\r\n\tfill: #fdae61;\r\n}\r\n\r\n/* @title 400+ */\r\n[no_pit_holding_tank >= 360] {\r\n\tfill: #d7191c;\r\n}\r\n\r\n* {\r\n\tstroke: lightgray;\r\n  \tfill-opacity: 0.4;\r\n}"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_bricks"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_bricks",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_bricks.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 74 */\n[no_bricks >= 0] [no_bricks < 75] {\n    fill: #1a9641;\n}\n\n/* @title 75 - 149 */\n[no_bricks >= 75] [no_bricks < 150] {\n    fill: #a6d96a;\n}\n\n/* @title 150 - 224 */\n[no_bricks >= 150] [no_bricks < 225] {\n    fill: #fdae61;\n}\n\n/* @title 225+ */\n[no_bricks >= 225] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_bricks",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 74 */\n[no_bricks >= 0] [no_bricks < 75] {\n    fill: #1a9641;\n}\n\n/* @title 75 - 149 */\n[no_bricks >= 75] [no_bricks < 150] {\n    fill: #a6d96a;\n}\n\n/* @title 150 - 224 */\n[no_bricks >= 150] [no_bricks < 225] {\n    fill: #fdae61;\n}\n\n/* @title 225+ */\n[no_bricks >= 225] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_cement"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_cement",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_cement.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 79 */\n[no_cement >= 0] [no_cement < 80] {\n    fill: #1a9641;\n}\n\n/* @title 80 - 159 */\n[no_cement >= 80] [no_cement < 160] {\n    fill: #a6d96a;\n}\n\n/* @title 160 - 239 */\n[no_cement >= 160] [no_cement < 240] {\n    fill: #fdae61;\n}\n\n/* @title 240+ */\n[no_cement >= 240] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_cement",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 79 */\n[no_cement >= 0] [no_cement < 80] {\n    fill: #1a9641;\n}\n\n/* @title 80 - 159 */\n[no_cement >= 80] [no_cement < 160] {\n    fill: #a6d96a;\n}\n\n/* @title 160 - 239 */\n[no_cement >= 160] [no_cement < 240] {\n    fill: #fdae61;\n}\n\n/* @title 240+ */\n[no_cement >= 240] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_cement_blocks"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_cement_blocks",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_cement_blocks.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 5 */\n[no_cement_blocks >= 0] [no_cement_blocks < 6] {\n    fill: #1a9641;\n}\n\n/* @title 6 - 11 */\n[no_cement_blocks >= 6] [no_cement_blocks < 12] {\n    fill: #a6d96a;\n}\n\n/* @title 12 - 17 */\n[no_cement_blocks >= 12] [no_cement_blocks < 18] {\n    fill: #fdae61;\n}\n\n/* @title 18+ */\n[no_cement_blocks >= 18] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_cement_blocks",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 5 */\n[no_cement_blocks >= 0] [no_cement_blocks < 6] {\n    fill: #1a9641;\n}\n\n/* @title 6 - 11 */\n[no_cement_blocks >= 6] [no_cement_blocks < 12] {\n    fill: #a6d96a;\n}\n\n/* @title 12 - 17 */\n[no_cement_blocks >= 12] [no_cement_blocks < 18] {\n    fill: #fdae61;\n}\n\n/* @title 18+ */\n[no_cement_blocks >= 18] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_stone_with_mud"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_stone_with_mud",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_stone_with_mud.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_stone_with_mud >= 0] [no_stone_with_mud < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_stone_with_mud >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_stone_with_mud",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_stone_with_mud >= 0] [no_stone_with_mud < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_stone_with_mud >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_cane_palm_trunks_mud_sand"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_cane_palm_trunks_mud_sand",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_cane_palm_trunks_mud_sand.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_cane_palm_trunks_mud_sand >= 0] [no_cane_palm_trunks_mud_sand < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1 - 4 */\n[no_cane_palm_trunks_mud_sand >= 1] [no_cane_palm_trunks_mud_sand < 5] {\n    fill: #a6d96a;\n}\n\n/* @title 5 - 9 */\n[no_cane_palm_trunks_mud_sand >= 5] [no_cane_palm_trunks_mud_sand < 10] {\n    fill: #fdae61;\n}\n\n/* @title 10+ */\n[no_cane_palm_trunks_mud_sand >= 10] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_cane_palm_trunks_mud_sand",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_cane_palm_trunks_mud_sand >= 0] [no_cane_palm_trunks_mud_sand < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1 - 4 */\n[no_cane_palm_trunks_mud_sand >= 1] [no_cane_palm_trunks_mud_sand < 5] {\n    fill: #a6d96a;\n}\n\n/* @title 5 - 9 */\n[no_cane_palm_trunks_mud_sand >= 5] [no_cane_palm_trunks_mud_sand < 10] {\n    fill: #fdae61;\n}\n\n/* @title 10+ */\n[no_cane_palm_trunks_mud_sand >= 10] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_stone_with_lime_cement"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_stone_with_lime_cement",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_stone_with_lime_cement.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_stone_with_lime_cement >= 0] [no_stone_with_lime_cement < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1 - 4 */\n[no_stone_with_lime_cement >= 1] [no_stone_with_lime_cement < 5] {\n    fill: #a6d96a;\n}\n\n/* @title 5 - 9 */\n[no_stone_with_lime_cement >= 5] [no_stone_with_lime_cement < 10] {\n    fill: #fdae61;\n}\n\n/* @title 10+ */\n[no_stone_with_lime_cement >= 10] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_stone_with_lime_cement",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_stone_with_lime_cement >= 0] [no_stone_with_lime_cement < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1 - 4 */\n[no_stone_with_lime_cement >= 1] [no_stone_with_lime_cement < 5] {\n    fill: #a6d96a;\n}\n\n/* @title 5 - 9 */\n[no_stone_with_lime_cement >= 5] [no_stone_with_lime_cement < 10] {\n    fill: #fdae61;\n}\n\n/* @title 10+ */\n[no_stone_with_lime_cement >= 10] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_other_wall"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_other_wall",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_other_wall.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_other_wall >= 0] [no_other_wall < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_other_wall >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_other_wall",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_other_wall >= 0] [no_other_wall < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_other_wall >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_wood_planks_shingles"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_wood_planks_shingles",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_wood_planks_shingles.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_wood_planks_shingles >= 0] [no_wood_planks_shingles < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_wood_planks_shingles >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_wood_planks_shingles",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_wood_planks_shingles >= 0] [no_wood_planks_shingles < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_wood_planks_shingles >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_reused_wood"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_reused_wood",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_reused_wood.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_reused_wood >= 0] [no_reused_wood < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_reused_wood >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_reused_wood",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_reused_wood >= 0] [no_reused_wood < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_reused_wood >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "grids_layer_no_walls"
+      },
+      "metadata": {
+        "style": {
+          "name": "grids_layer_no_walls",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "grids_layer_no_walls.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_walls >= 0] [no_walls < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_walls >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "grids_layer_no_walls",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_walls >= 0] [no_walls < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_walls >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
     },
     {
       "listing": {
@@ -10987,6 +11642,246 @@
       "name": "wards_layer_no_pit_holding_tank",
       "format": "CSS",
       "css": "/* Base IMIS v1.0.0 */\r\n\r\n/* @title 0 - 325 */\r\n[no_pit_holding_tank >= 0] [no_pit_holding_tank < 325] {\r\n\tfill: #87CEEB;\r\n}\r\n/* @title 325 - 650 */\r\n[no_pit_holding_tank >= 325] [no_pit_holding_tank < 650] {\r\n\tfill: #1a9641;\r\n}\r\n\r\n/* @title 650 - 975 */\r\n[no_pit_holding_tank >= 650] [no_pit_holding_tank < 975] {\r\n\tfill: #a6d96a;\r\n}\r\n\r\n/* @title 975 - 1300 */\r\n[no_pit_holding_tank >= 975] [no_pit_holding_tank < 1300] {\r\n\tfill: #fdae61;\r\n}\r\n\r\n/* @title 1300+ */\r\n[no_pit_holding_tank >= 1300] {\r\n\tfill: #d7191c;\r\n}\r\n\r\n* {\r\n\tstroke: lightgray;\r\n  \tfill-opacity: 0.4;\r\n}"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_bricks"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_bricks",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_bricks.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 499 */\n[no_bricks >= 0] [no_bricks < 500] {\n    fill: #1a9641;\n}\n\n/* @title 500 - 999 */\n[no_bricks >= 500] [no_bricks < 1000] {\n    fill: #a6d96a;\n}\n\n/* @title 1000 - 1499 */\n[no_bricks >= 1000] [no_bricks < 1500] {\n    fill: #fdae61;\n}\n\n/* @title 1500+ */\n[no_bricks >= 1500] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_bricks",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 499 */\n[no_bricks >= 0] [no_bricks < 500] {\n    fill: #1a9641;\n}\n\n/* @title 500 - 999 */\n[no_bricks >= 500] [no_bricks < 1000] {\n    fill: #a6d96a;\n}\n\n/* @title 1000 - 1499 */\n[no_bricks >= 1000] [no_bricks < 1500] {\n    fill: #fdae61;\n}\n\n/* @title 1500+ */\n[no_bricks >= 1500] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_cement"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_cement",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_cement.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 299 */\n[no_cement >= 0] [no_cement < 300] {\n    fill: #1a9641;\n}\n\n/* @title 300 - 599 */\n[no_cement >= 300] [no_cement < 600] {\n    fill: #a6d96a;\n}\n\n/* @title 600 - 899 */\n[no_cement >= 600] [no_cement < 900] {\n    fill: #fdae61;\n}\n\n/* @title 900+ */\n[no_cement >= 900] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_cement",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 299 */\n[no_cement >= 0] [no_cement < 300] {\n    fill: #1a9641;\n}\n\n/* @title 300 - 599 */\n[no_cement >= 300] [no_cement < 600] {\n    fill: #a6d96a;\n}\n\n/* @title 600 - 899 */\n[no_cement >= 600] [no_cement < 900] {\n    fill: #fdae61;\n}\n\n/* @title 900+ */\n[no_cement >= 900] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_cement_blocks"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_cement_blocks",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_cement_blocks.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 29 */\n[no_cement_blocks >= 0] [no_cement_blocks < 30] {\n    fill: #1a9641;\n}\n\n/* @title 30 - 59 */\n[no_cement_blocks >= 30] [no_cement_blocks < 60] {\n    fill: #a6d96a;\n}\n\n/* @title 60 - 89 */\n[no_cement_blocks >= 60] [no_cement_blocks < 90] {\n    fill: #fdae61;\n}\n\n/* @title 90+ */\n[no_cement_blocks >= 90] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_cement_blocks",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 - 29 */\n[no_cement_blocks >= 0] [no_cement_blocks < 30] {\n    fill: #1a9641;\n}\n\n/* @title 30 - 59 */\n[no_cement_blocks >= 30] [no_cement_blocks < 60] {\n    fill: #a6d96a;\n}\n\n/* @title 60 - 89 */\n[no_cement_blocks >= 60] [no_cement_blocks < 90] {\n    fill: #fdae61;\n}\n\n/* @title 90+ */\n[no_cement_blocks >= 90] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_stone_with_mud"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_stone_with_mud",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_stone_with_mud.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_stone_with_mud >= 0] [no_stone_with_mud < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_stone_with_mud >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_stone_with_mud",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_stone_with_mud >= 0] [no_stone_with_mud < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_stone_with_mud >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_cane_palm_trunks_mud_sand"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_cane_palm_trunks_mud_sand",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_cane_palm_trunks_mud_sand.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_cane_palm_trunks_mud_sand >= 0] [no_cane_palm_trunks_mud_sand < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1 - 4 */\n[no_cane_palm_trunks_mud_sand >= 1] [no_cane_palm_trunks_mud_sand < 5] {\n    fill: #a6d96a;\n}\n\n/* @title 5 - 9 */\n[no_cane_palm_trunks_mud_sand >= 5] [no_cane_palm_trunks_mud_sand < 10] {\n    fill: #fdae61;\n}\n\n/* @title 10+ */\n[no_cane_palm_trunks_mud_sand >= 10] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_cane_palm_trunks_mud_sand",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_cane_palm_trunks_mud_sand >= 0] [no_cane_palm_trunks_mud_sand < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1 - 4 */\n[no_cane_palm_trunks_mud_sand >= 1] [no_cane_palm_trunks_mud_sand < 5] {\n    fill: #a6d96a;\n}\n\n/* @title 5 - 9 */\n[no_cane_palm_trunks_mud_sand >= 5] [no_cane_palm_trunks_mud_sand < 10] {\n    fill: #fdae61;\n}\n\n/* @title 10+ */\n[no_cane_palm_trunks_mud_sand >= 10] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_stone_with_lime_cement"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_stone_with_lime_cement",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_stone_with_lime_cement.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_stone_with_lime_cement >= 0] [no_stone_with_lime_cement < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1 - 4 */\n[no_stone_with_lime_cement >= 1] [no_stone_with_lime_cement < 5] {\n    fill: #a6d96a;\n}\n\n/* @title 5 - 9 */\n[no_stone_with_lime_cement >= 5] [no_stone_with_lime_cement < 10] {\n    fill: #fdae61;\n}\n\n/* @title 10+ */\n[no_stone_with_lime_cement >= 10] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_stone_with_lime_cement",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_stone_with_lime_cement >= 0] [no_stone_with_lime_cement < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1 - 4 */\n[no_stone_with_lime_cement >= 1] [no_stone_with_lime_cement < 5] {\n    fill: #a6d96a;\n}\n\n/* @title 5 - 9 */\n[no_stone_with_lime_cement >= 5] [no_stone_with_lime_cement < 10] {\n    fill: #fdae61;\n}\n\n/* @title 10+ */\n[no_stone_with_lime_cement >= 10] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_other_wall"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_other_wall",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_other_wall.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_other_wall >= 0] [no_other_wall < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_other_wall >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_other_wall",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_other_wall >= 0] [no_other_wall < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_other_wall >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_wood_planks_shingles"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_wood_planks_shingles",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_wood_planks_shingles.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_wood_planks_shingles >= 0] [no_wood_planks_shingles < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_wood_planks_shingles >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_wood_planks_shingles",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_wood_planks_shingles >= 0] [no_wood_planks_shingles < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_wood_planks_shingles >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_reused_wood"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_reused_wood",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_reused_wood.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_reused_wood >= 0] [no_reused_wood < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_reused_wood >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_reused_wood",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_reused_wood >= 0] [no_reused_wood < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_reused_wood >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
+    },
+    {
+      "listing": {
+        "name": "wards_layer_no_walls"
+      },
+      "metadata": {
+        "style": {
+          "name": "wards_layer_no_walls",
+          "workspace": {
+            "name": "imis_base"
+          },
+          "format": "css",
+          "languageVersion": {
+            "version": "1.0.0"
+          },
+          "filename": "wards_layer_no_walls.css"
+        }
+      },
+      "bodyFormat": "CSS",
+      "body": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_walls >= 0] [no_walls < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_walls >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n",
+      "name": "wards_layer_no_walls",
+      "updateExisting": true,
+      "format": "CSS",
+      "css": "/* Base IMIS v1.0.0 */\n\n/* @title 0 */\n[no_walls >= 0] [no_walls < 1] {\n    fill: #1a9641;\n}\n\n/* @title 1+ */\n[no_walls >= 1] {\n    fill: #d7191c;\n}\n\n* {\n    stroke: lightgray;\n    fill-opacity: 0.4;\n}\n"
     },
     {
       "listing": {

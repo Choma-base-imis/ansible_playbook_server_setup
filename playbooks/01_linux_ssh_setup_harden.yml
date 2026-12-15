@@ -474,13 +474,17 @@
     # single-server setup. Keep the deployment repository available to the new
     # administrative user after hardening. If it is already in the new user's
     # home, preserve and use it instead of moving or overwriting it.
+    - name: Define deployment repository name
+      ansible.builtin.set_fact:
+        hardening_repo_name: "{{ playbook_dir | dirname | basename }}"
+
     - name: Define deployment repository paths
       ansible.builtin.set_fact:
-        hardening_repo_destination: "/home/{{ hardening_admin_user }}/server-setup-ansible"
+        hardening_repo_destination: "/home/{{ hardening_admin_user }}/{{ hardening_repo_name }}"
         hardening_repo_initial_source: >-
-          {{ ('/root/server-setup-ansible'
+          {{ ('/root/' ~ hardening_repo_name
               if hardening_initial_user == 'root'
-              else '/home/' ~ hardening_initial_user ~ '/server-setup-ansible') }}
+              else '/home/' ~ hardening_initial_user ~ '/' ~ hardening_repo_name) }}
 
     - name: Check deployment repository in new administrative user's home
       ansible.builtin.stat:
@@ -1519,7 +1523,7 @@
                if hardening_local_connection
                else 'inventory.ini was updated to the final administrative user, port, and same key.' }}
           - "The custom firewall protects host INPUT without flushing Docker FORWARD chains."
-          - "firewall rules are ."
+          - "Firewall rules are configured and the hardening run completed."
 
 
   handlers:

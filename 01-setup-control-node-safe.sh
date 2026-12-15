@@ -11,7 +11,7 @@ readonly REQUIRED_PACKAGES=(
     sudo
 )
 
-readonly DEFAULT_REPOSITORY_URL="https://github.com/InSol-2021/server-setup-ansible.git"
+readonly DEFAULT_REPOSITORY_URL="https://github.com/Choma-base-imis/ansible_playbook_server_setup.git"
 
 error() {
     echo "[ERROR] $*" >&2
@@ -149,7 +149,7 @@ repository_url="${repository_url_input:-${repository_url}}"
 control_user="${SUDO_USER:-root}"
 control_home="$(getent passwd "${control_user}" | cut -d: -f6)"
 control_home="${control_home:-/root}"
-default_repository_dir="${control_home}/server-setup-ansible"
+default_repository_dir="${control_home}/ansible-playbook-server-setup"
 read -r -p "Repository directory [${default_repository_dir}]: " repository_dir_input
 repository_dir="${repository_dir_input:-${default_repository_dir}}"
 

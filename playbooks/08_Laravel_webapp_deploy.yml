@@ -15,9 +15,9 @@
       private: false
       default: "{{ vault_laravel_project_name | default('myapp') }}"
     - name: laravel_repo
-      prompt: "Laravel project repo URL (https://github.com/base-imis/web_app.git)"
+      prompt: "Laravel project repo URL"
       private: false
-      default: "{{ vault_laravel_repo | default('https://github.com/base-imis/web_app.git') }}"
+      default: "{{ vault_laravel_repo | default('https://github.com/Choma-base-imis/web_app.git') }}"
     - name: laravel_webapp_name_input
       prompt: "Web app folder name (leave blank to use PROJECT_NAME-REPO_NAME)"
       private: false
@@ -57,7 +57,7 @@
     - name: laravel_template_repo
       prompt: "Docker template repository"
       private: false
-      default: "{{ vault_laravel_template_repo | default('https://github.com/base-imis/docker_config.git') }}"
+      default: "{{ vault_laravel_template_repo | default('https://github.com/Choma-base-imis/docker_config.git') }}"
     - name: laravel_template_branch
       prompt: "Docker template Git branch"
       private: false
@@ -116,6 +116,10 @@
       prompt: "GeoServer workspace name; ignored when GeoServer is disabled"
       private: false
       default: "{{ vault_laravel_geoserver_workspace | default('imis_user') }}"
+    - name: laravel_geoserver_host_input
+      prompt: "GeoServer Docker container/network host"
+      private: false
+      default: "{{ vault_laravel_geoserver_host | default('geoserver') }}"
     - name: laravel_geoserver_internal_url_input
       prompt: "GeoServer internal URL (optional; press Enter to use the Docker URL)"
       private: false
@@ -225,10 +229,10 @@
     laravel_webpackbar_compat_version: "5.0.2"
     laravel_effective_db_name: "{{ laravel_db_name if laravel_db_name | length > 0 else laravel_project_name }}"
     # GeoServer is reached internally over Docker DNS, not through a public URL.
-    # The GeoServer playbook attaches its container to geoserver_proxy with the
-    # container name geo.
+    # The GeoServer host is collected during deployment so it can match the
+    # actual container name or Docker network alias.
     laravel_geoserver_network: "{{ vault_laravel_geoserver_network | default('geoserver_proxy') }}"
-    laravel_geoserver_host: "{{ vault_laravel_geoserver_host | default('geo') }}"
+    laravel_geoserver_host: "{{ laravel_geoserver_host_input | default(vault_laravel_geoserver_host | default('geoserver')) }}"
     laravel_geoserver_url: "http://{{ laravel_geoserver_host }}:8080/geoserver/"
     laravel_geoserver_internal_url: >-
       {{ (laravel_geoserver_internal_url_input | trim)
@@ -1647,6 +1651,19 @@
       when: laravel_shared_web_check.rc != 0
       changed_when: true
 
+    # shared-nginx bind-mounts laravel_base_path at /srv/projects. It runs as
+    # the unprivileged nginx user, so it needs execute permission on the host
+    # base directory and read/traverse permission on the project directory.
+    - name: Allow shared Nginx to traverse the Laravel base path
+      ansible.builtin.file:
+        path: "{{ laravel_base_path }}"
+        mode: "0711"
+
+    - name: Allow shared Nginx to traverse the Laravel project path
+      ansible.builtin.file:
+        path: "{{ laravel_project_dir }}"
+        mode: "0755"
+
     - name: Create shared Nginx directories
       ansible.builtin.file:
         path: "{{ item }}"
@@ -2367,6 +2384,25 @@
         - not laravel_env_example.stat.exists
       no_log: true
 
+    - name: Resolve Nginx Proxy Manager IP on the shared web network
+      ansible.builtin.command:
+        argv:
+          - docker
+          - network
+          - inspect
+          - "{{ laravel_shared_web_network }}"
+          - --format
+          - >-
+            {{ '{{range .Containers}}{{if eq .Name "nginx-proxy-manager"}}{{.IPv4Address}}{{end}}{{end}}' }}
+      register: laravel_npm_ip_result
+      changed_when: false
+      failed_when: laravel_npm_ip_result.stdout | trim == ''
+
+    - name: Store the trusted proxy IP
+      ansible.builtin.set_fact:
+        laravel_trusted_proxies: >-
+          {{ laravel_npm_ip_result.stdout | trim | regex_replace('/.*$', '') }}
+
     - name: Set core Laravel environment values
       ansible.builtin.lineinfile:
         path: "{{ laravel_webapp_dir }}/.env"
@@ -2379,6 +2415,7 @@
         - { key: APP_ENV, value: "{{ laravel_app_env }}" }
         - { key: APP_DEBUG, value: "{{ laravel_app_debug | lower }}" }
         - { key: APP_URL, value: "https://{{ laravel_domain }}" }
+        - { key: TRUSTED_PROXIES, value: "{{ laravel_trusted_proxies }}" }
       no_log: true
 
     - name: Set Laravel database environment values
@@ -2721,21 +2758,36 @@
       until: laravel_php_running.stdout | trim == 'true'
       failed_when: false
 
-    - name: Verify the persistent PII key mount in PHP, Artisan, and queue-worker
+    - name: Verify the persistent PII key mount definition in PHP, Artisan, and queue-worker
       ansible.builtin.command:
         argv:
           - docker
-          - exec
+          - inspect
+          - -f
+          - "{% raw %}{{range .Mounts}}{{if eq .Destination \"/run/secrets/base-imis-pii-v1.key\"}}{{.Source}}|{{.RW}}{{end}}{{end}}{% endraw %}"
           - "{{ item }}"
-          - test
-          - -r
-          - "{{ laravel_pii_key_container_file }}"
       loop:
         - "{{ laravel_php_container }}"
         - "artisan-{{ laravel_project_name }}"
         - "{{ laravel_queue_worker_container }}"
       loop_control:
         label: "{{ item }}"
+      changed_when: false
+      failed_when: >-
+        laravel_pii_mount_inspect.stdout | trim == '' or
+        '|true' in laravel_pii_mount_inspect.stdout
+      register: laravel_pii_mount_inspect
+      when: laravel_pii_setup
+
+    - name: Verify the persistent PII key is readable in the running PHP container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - "{{ laravel_php_container }}"
+          - test
+          - -r
+          - "{{ laravel_pii_key_container_file }}"
       changed_when: false
       when: laravel_pii_setup
 
@@ -4072,6 +4124,34 @@
       changed_when: true
       when: laravel_pii_setup
 
+    - name: Install the public-ID PostgreSQL generator function
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -w
+          - /
+          - "{{ laravel_php_container }}"
+          - php
+          - "{{ laravel_container_app_dir }}/artisan"
+          - public-id:install-function
+      changed_when: true
+      when: laravel_pii_setup
+
+    - name: Generate missing Building and Containment public IDs
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -w
+          - /
+          - "{{ laravel_php_container }}"
+          - php
+          - "{{ laravel_container_app_dir }}/artisan"
+          - public-id:generate
+      changed_when: true
+      when: laravel_pii_setup
+
     - name: Refresh Composer autoload before PII seeders
       ansible.builtin.command:
         argv:
@@ -4113,6 +4193,22 @@
           - "{{ laravel_container_app_dir }}/artisan"
           - db:seed
           - --class=WmsLinkSeeder
+          - --force
+      changed_when: true
+      when: laravel_pii_setup
+
+    - name: Seed application users after database setup
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -w
+          - /
+          - "{{ laravel_php_container }}"
+          - php
+          - "{{ laravel_container_app_dir }}/artisan"
+          - db:seed
+          - --class=UsersTableSeeder
           - --force
       changed_when: true
       when: laravel_pii_setup
