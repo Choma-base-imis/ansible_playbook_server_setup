@@ -10,6 +10,7 @@ import copy
 import getpass
 import json
 import mimetypes
+import time
 from pathlib import Path
 from urllib.parse import quote
 
@@ -47,11 +48,139 @@ CONFIG = {
 }
 
 DEFAULT_SRS = "EPSG:4326"
+GEOSERVER_REQUEST_TIMEOUT = (10, 180)
+GEOSERVER_RETRY_DELAY = 120
+RETRYABLE_GATEWAY_STATUSES = (502, 503, 504)
 
 
 SESSION = None
 
 FALLBACK_STYLE_BODIES = {
+    "buildings_layer_exterior_wall_type": """@mode 'Flat';
+
+/* Base IMIS v1.0.0 */
+
+/* @title Bricks */
+[exterior_wall_type_id = 1] {
+  fill: #FAEF74;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title Cement */
+[exterior_wall_type_id = 2] {
+  fill: #ADD464;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title Cement Blocks */
+[exterior_wall_type_id = 3] {
+  fill: #008000;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title Stone With Mud */
+[exterior_wall_type_id = 4] {
+  fill: #F5BF66;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title Cane/Palm/Trunks/Mud/Sand */
+[exterior_wall_type_id = 5] {
+  fill: #D2B48C;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title Stone With Lime/Cement */
+[exterior_wall_type_id = 6] {
+  fill: #87CEEB;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title Other */
+[exterior_wall_type_id = 7] {
+  fill: #9370DB;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title Wood Planks/Shingles */
+[exterior_wall_type_id = 8] {
+  fill: #CD853F;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title Reused Wood */
+[exterior_wall_type_id = 9] {
+  fill: #A0522D;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title No Walls */
+[exterior_wall_type_id = 10] {
+  fill: #FF6347;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: #000001;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+
+/* @title Unknown */
+[exterior_wall_type_id is null] {
+  fill: #BDBDBD;
+  label: [bin];
+  fill-opacity: 0.4;
+  stroke: black;
+  stroke-width: 0.01;
+  stroke-opacity: 0.4;
+  stroke-linejoin: bevel;
+}
+""",
     "buildings_layer_functional_use": """/* Base IMIS v1.0.0 */
 
 /* @title Residential */
@@ -217,12 +346,40 @@ def fail(response, label):
     response.raise_for_status()
 
 
+def geoserver_retry_delay(response):
+    if response is None:
+        return GEOSERVER_RETRY_DELAY
+
+    retry_after = response.headers.get("Retry-After", "")
+    if not retry_after.isdecimal():
+        try:
+            error = response.json()
+        except ValueError:
+            error = None
+        retry_after = str(error.get("retry_after", "")) if isinstance(error, dict) else ""
+    return max(GEOSERVER_RETRY_DELAY, int(retry_after)) if retry_after.isdecimal() else GEOSERVER_RETRY_DELAY
+
+
 def get_json(path, allow_404=False):
-    response = SESSION.get(url(path))
-    if allow_404 and response.status_code == 404:
-        return None
-    fail(response, "GET")
-    return response.json() if response.content else None
+    endpoint = url(path)
+    for can_retry in (True, False):
+        try:
+            response = SESSION.get(endpoint, timeout=GEOSERVER_REQUEST_TIMEOUT)
+        except requests.Timeout:
+            if not can_retry:
+                raise
+            response = None
+        else:
+            if not can_retry or response.status_code not in RETRYABLE_GATEWAY_STATUSES:
+                if allow_404 and response.status_code == 404:
+                    return None
+                fail(response, "GET")
+                return response.json() if response.content else None
+
+        delay = geoserver_retry_delay(response)
+        status = f"HTTP {response.status_code}" if response is not None else "request timeout"
+        print(f"[GET] {endpoint} returned {status}; retrying in {delay}s.", flush=True)
+        time.sleep(delay)
 
 
 def post_json(path, payload, params=None):
@@ -333,7 +490,26 @@ def create_feature_type(datastore_name, feature_wrapper):
         f"{quote(datastore_name, safe='')}/featuretypes/{quote(name, safe='')}.json"
     )
     if get_json(endpoint, allow_404=True):
-        print(f"Feature type exists: {datastore_name}:{name}")
+        if name == "buildings_layer":
+            # Refresh the SQL view and its explicit published attributes together.
+            put_json(
+                endpoint,
+                {"featureType": {
+                    "metadata": body["metadata"],
+                    "attributes": body["attributes"],
+                }},
+                params={"recalculate": ""},
+            )
+            print(f"Updated feature type: {datastore_name}:{name}")
+        elif name in {"grids_layer", "wards_layer"}:
+            put_json(
+                endpoint,
+                {"featureType": {"attributes": body["attributes"]}},
+                params={"recalculate": ""},
+            )
+            print(f"Updated feature type: {datastore_name}:{name}")
+        else:
+            print(f"Feature type exists: {datastore_name}:{name}")
         return
     featuretypes_path = (
         f"rest/workspaces/{quote(workspace, safe='')}/datastores/"
@@ -352,7 +528,12 @@ def normalize_style_ref(style):
     if not isinstance(style, dict):
         return style
     result = {key: value for key, value in style.items() if key != "href"}
-    result["workspace"] = {"name": CONFIG["WORKSPACE"]}
+    workspace = CONFIG["WORKSPACE"]
+    if ":" in result.get("name", ""):
+        result["name"] = workspace + ":" + result["name"].split(":", 1)[1]
+    elif not result.get("workspace"):
+        return result
+    result["workspace"] = {"name": workspace}
     return result
 
 
@@ -369,6 +550,7 @@ def apply_layer_configuration(layer_record):
     if isinstance(layer.get("resource"), dict):
         layer["resource"].pop("href", None)
         layer["resource"].pop("store", None)
+        layer["resource"]["name"] = layer["name"]
     if isinstance(layer.get("defaultStyle"), dict):
         layer["defaultStyle"] = normalize_style_ref(layer["defaultStyle"])
     if isinstance(layer.get("styles"), dict):
@@ -382,58 +564,101 @@ def apply_layer_configuration(layer_record):
     print(f"Applied layer configuration: {name}")
 
 
+def configuration_write_locked(response):
+    return (
+        response.status_code >= 400
+        and "failed to upgrade lock from read to write state" in response.text.casefold()
+    )
+
+
+def create_style(name, body, content_type, update_existing=False):
+    workspace = quote(CONFIG["WORKSPACE"], safe="")
+    endpoint = f"rest/workspaces/{workspace}/styles"
+    style_endpoint = f"{endpoint}/{quote(name, safe='')}"
+    style_metadata_endpoint = f"{style_endpoint}.json"
+    if get_json(style_metadata_endpoint, allow_404=True) is not None:
+        if update_existing and body:
+            for can_retry in (True, False):
+                response = SESSION.put(
+                    url(style_endpoint), data=body.encode("utf-8"),
+                    headers={"Content-Type": content_type}, timeout=GEOSERVER_REQUEST_TIMEOUT,
+                )
+                if not can_retry or not configuration_write_locked(response):
+                    fail(response, "STYLE PUT")
+                    break
+                delay = geoserver_retry_delay(response)
+                print(f"GeoServer configuration is locked while updating {name}; retrying in {delay}s.", flush=True)
+                time.sleep(delay)
+            print(f"Updated style: {name}")
+        else:
+            print(f"Style exists: {name}")
+        return
+    if not body:
+        print(f"Skipped empty style: {name}")
+        return
+
+    for attempt in range(2):
+        try:
+            response = SESSION.post(
+                url(endpoint), params={"name": name}, data=body.encode("utf-8"),
+                headers={"Content-Type": content_type}, timeout=GEOSERVER_REQUEST_TIMEOUT,
+            )
+        except requests.Timeout as error:
+            response = None
+            timeout_error = error
+        else:
+            if response.status_code == 409 and get_json(
+                style_metadata_endpoint, allow_404=True
+            ) is not None:
+                print(f"Style exists: {name}")
+                return
+            if response.status_code not in RETRYABLE_GATEWAY_STATUSES and not configuration_write_locked(response):
+                fail(response, "STYLE POST")
+                print(f"Created style: {name}")
+                return
+
+        delay = geoserver_retry_delay(response)
+        status = f"HTTP {response.status_code}" if response is not None else "request timeout"
+        if response is not None and configuration_write_locked(response):
+            status = "a configuration write lock error"
+        print(f"Style upload for {name} returned {status}; checking again in {delay}s.", flush=True)
+        time.sleep(delay)
+
+        # The origin can save a style even when the gateway does not return success.
+        if get_json(style_metadata_endpoint, allow_404=True) is not None:
+            print(f"Style exists after timeout: {name}")
+            return
+        if attempt == 1:
+            if response is None:
+                raise timeout_error
+            fail(response, "STYLE POST")
+
+
 def create_styles(styles):
     if not CONFIG["CREATE_STYLES"]:
         return
-    workspace = CONFIG["WORKSPACE"]
     skipped = set(CONFIG["SKIP_STYLE_NAMES"])
     for item in styles:
         listing = item.get("listing", {})
         name = item.get("name") or listing.get("name")
         if not name or name in skipped:
             continue
-        if get_json(f"rest/workspaces/{quote(workspace, safe='')}/styles/{quote(name, safe='')}.json", allow_404=True):
-            print(f"Style exists: {name}")
-            continue
         body = item.get("body") or item.get("css", "")
-        if not body:
-            print(f"Skipped empty style: {name}")
-            continue
         style_format = item.get("format") or item.get("bodyFormat")
         content_type = "application/vnd.geoserver.geocss+css" if style_format == "CSS" else "application/vnd.ogc.sld+xml"
-        response = SESSION.post(
-            url(f"rest/workspaces/{quote(workspace, safe='')}/styles"),
-            params={"name": name}, data=body.encode("utf-8"),
-            headers={"Content-Type": content_type},
-        )
-        fail(response, "STYLE POST")
-        print(f"Created style: {name}")
+        create_style(name, body, content_type, update_existing=item.get("updateExisting") is True)
 
 
 def create_fallback_styles(manifest_styles):
     """Create known project styles when the source did not provide them."""
-    workspace = CONFIG["WORKSPACE"]
     manifest_names = {
         item.get("listing", {}).get("name")
         for item in manifest_styles
         if isinstance(item, dict) and item.get("body", "").strip()
     }
     for name, body in FALLBACK_STYLE_BODIES.items():
-        if name in manifest_names:
-            continue
-        if get_json(
-            f"rest/workspaces/{quote(workspace, safe='')}/styles/{quote(name, safe='')}.json",
-            allow_404=True,
-        ):
-            continue
-        response = SESSION.post(
-            url(f"rest/workspaces/{quote(workspace, safe='')}/styles"),
-            params={"name": name},
-            data=body.encode("utf-8"),
-            headers={"Content-Type": "application/vnd.geoserver.geocss+css"},
-        )
-        fail(response, "FALLBACK STYLE POST")
-        print(f"Created fallback style: {name}")
+        if name not in manifest_names:
+            create_style(name, body, "application/vnd.geoserver.geocss+css")
 
 
 def upload_icons():
