@@ -261,11 +261,14 @@
     laravel_artisan_service: "artisan"
     # Keep the host key under the Laravel source tree so the single
     # APP_SOURCE_PATH variable fully determines the PII key location.
-    laravel_pii_key_host_file: "{{ laravel_webapp_dir }}/storage/app/private/pii/base-imis-pii-v1.key"
-    laravel_pii_key_backup_file: "/var/backups/base-imis/secure-keys/base-imis-pii-v1.key"
+    laravel_pii_key_filename: "{{ laravel_project_name }}-pii-v1.key"
+    laravel_pii_legacy_key_filename: "base-imis-pii-v1.key"
+    laravel_pii_key_relative_path: "storage/app/private/pii/{{ laravel_pii_key_filename }}"
+    laravel_pii_key_host_file: "{{ laravel_webapp_dir }}/{{ laravel_pii_key_relative_path }}"
+    laravel_pii_key_backup_file: "/var/backups/base-imis/secure-keys/{{ laravel_pii_key_filename }}"
     laravel_pii_db_backup_dir: "/var/backups/base-imis/database"
     laravel_pii_db_backup_file: "{{ laravel_pii_db_backup_dir }}/{{ laravel_project_name }}-pre-pii-{{ ansible_date_time.iso8601_basic_short }}.dump"
-    laravel_pii_key_container_file: "/run/secrets/base-imis-pii-v1.key"
+    laravel_pii_key_container_file: "/run/secrets/{{ laravel_pii_key_filename }}"
     laravel_wkhtmltopdf_image: "ghcr.io/surnet/alpine-wkhtmltopdf:3.23.4-0.12.6-full"
     laravel_wkhtmltopdf_helper: "/tmp/ansible_fix_php_wkhtmltopdf.py"
     # The PHP images are pinned to Debian Bookworm below.  Manage the runtime
@@ -794,7 +797,7 @@
         - key: GEOSERVER_NETWORK
           value: "{{ laravel_geoserver_network }}"
         - key: PII_KEY_HOST_PATH
-          value: "${APP_SOURCE_PATH}/storage/app/private/pii/base-imis-pii-v1.key"
+          value: "${APP_SOURCE_PATH}/{{ laravel_pii_key_relative_path }}"
         - key: UID
           value: "{{ laravel_uid }}"
         - key: GID
@@ -968,12 +971,16 @@
 
         python3 <<'PY'
         import os
+        import re
         from pathlib import Path
 
         import yaml
 
         compose_path = Path(os.environ["COMPOSE_FILE"])
-        mount = "${PII_KEY_HOST_PATH:?PII_KEY_HOST_PATH must be set}:/run/secrets/base-imis-pii-v1.key:ro"
+        mount_target = os.environ["PII_KEY_CONTAINER_FILE"]
+        mount_source = "${PII_KEY_HOST_PATH:?PII_KEY_HOST_PATH must be set}"
+        mount = f"{mount_source}:{mount_target}:ro"
+        key_targets = {mount_target, os.environ["PII_LEGACY_KEY_CONTAINER_FILE"]}
         required_services = {"php", "artisan", "queue-worker"}
         required_containers = {
             os.environ["PHP_CONTAINER"],
@@ -1007,16 +1014,24 @@
 
             found.add(matched)
             volumes = service.setdefault("volumes", [])
-            if isinstance(volumes, dict):
-                if mount not in volumes:
-                    volumes[mount] = {"read_only": True}
-                    changed = True
-            elif isinstance(volumes, list):
-                if not any(str(item).split(":", 1)[-1].startswith("/run/secrets/base-imis-pii-v1.key") for item in volumes):
-                    volumes.append(mount)
-                    changed = True
-            else:
+            if not isinstance(volumes, list):
                 raise SystemExit(f"Unsupported volumes configuration for {service_name}")
+
+            updated_volumes = []
+            for volume in volumes:
+                if isinstance(volume, dict):
+                    target = volume.get("target")
+                else:
+                    # Compose variable expressions can contain colons.
+                    short_volume = re.sub(r"\$\{[^}]*\}", "", volume)
+                    parts = short_volume.split(":", 2)
+                    target = parts[1] if len(parts) > 1 else parts[0]
+                if target not in key_targets:
+                    updated_volumes.append(volume)
+            updated_volumes.append(mount)
+            if updated_volumes != volumes:
+                service["volumes"] = updated_volumes
+                changed = True
 
         missing = required_containers - found
         if missing:
@@ -1038,6 +1053,8 @@
         PHP_CONTAINER: "{{ laravel_php_container }}"
         ARTISAN_CONTAINER: "artisan-{{ laravel_project_name }}"
         QUEUE_WORKER_CONTAINER: "{{ laravel_queue_worker_container }}"
+        PII_KEY_CONTAINER_FILE: "{{ laravel_pii_key_container_file }}"
+        PII_LEGACY_KEY_CONTAINER_FILE: "/run/secrets/{{ laravel_pii_legacy_key_filename }}"
       register: laravel_pii_mount_update
       changed_when: "'UPDATED' in laravel_pii_mount_update.stdout"
       when: laravel_pii_setup
@@ -2537,6 +2554,29 @@
       register: laravel_pii_key_stat
       when: laravel_pii_setup
 
+    - name: Check this project's legacy PII key before generating a key
+      ansible.builtin.stat:
+        path: "{{ laravel_pii_key_host_file | dirname }}/{{ laravel_pii_legacy_key_filename }}"
+      register: laravel_pii_legacy_key_stat
+      when:
+        - laravel_pii_setup
+        - not laravel_pii_key_stat.stat.exists
+
+    - name: Preserve the existing PII key under the project-specific filename
+      ansible.builtin.copy:
+        src: "{{ laravel_pii_key_host_file | dirname }}/{{ laravel_pii_legacy_key_filename }}"
+        dest: "{{ laravel_pii_key_host_file }}"
+        remote_src: true
+        owner: "{{ laravel_uid }}"
+        group: "{{ laravel_gid }}"
+        mode: "0600"
+        force: false
+      no_log: true
+      when:
+        - laravel_pii_setup
+        - not laravel_pii_key_stat.stat.exists
+        - laravel_pii_legacy_key_stat.stat.exists
+
     - name: Generate a PII encryption key only when one is absent
       ansible.builtin.command:
         argv:
@@ -2550,6 +2590,7 @@
       when:
         - laravel_pii_setup
         - not laravel_pii_key_stat.stat.exists
+        - not laravel_pii_legacy_key_stat.stat.exists
 
     - name: Store the generated PII encryption key outside the project repository
       ansible.builtin.copy:
@@ -2557,11 +2598,13 @@
         owner: "{{ laravel_uid }}"
         group: "{{ laravel_gid }}"
         mode: "0600"
+        force: false
         content: "{{ laravel_pii_key_generated.stdout | trim }}\n"
       no_log: true
       when:
         - laravel_pii_setup
         - not laravel_pii_key_stat.stat.exists
+        - not laravel_pii_legacy_key_stat.stat.exists
 
     - name: Create the protected PII key backup directory
       ansible.builtin.file:
@@ -2764,7 +2807,8 @@
           - docker
           - inspect
           - -f
-          - "{% raw %}{{range .Mounts}}{{if eq .Destination \"/run/secrets/base-imis-pii-v1.key\"}}{{.Source}}|{{.RW}}{{end}}{{end}}{% endraw %}"
+          - >-
+            {% raw %}{{range .Mounts}}{{if eq .Destination "{% endraw %}{{ laravel_pii_key_container_file }}{% raw %}"}}{{.Type}}|{{.RW}}{{end}}{{end}}{% endraw %}
           - "{{ item }}"
       loop:
         - "{{ laravel_php_container }}"
@@ -2774,8 +2818,8 @@
         label: "{{ item }}"
       changed_when: false
       failed_when: >-
-        laravel_pii_mount_inspect.stdout | trim == '' or
-        '|true' in laravel_pii_mount_inspect.stdout
+        laravel_pii_mount_inspect.rc != 0 or
+        laravel_pii_mount_inspect.stdout | trim != 'bind|false'
       register: laravel_pii_mount_inspect
       when: laravel_pii_setup
 
@@ -4135,6 +4179,7 @@
           - php
           - "{{ laravel_container_app_dir }}/artisan"
           - public-id:install-function
+          - --force
       changed_when: true
       when: laravel_pii_setup
 
@@ -4149,6 +4194,7 @@
           - php
           - "{{ laravel_container_app_dir }}/artisan"
           - public-id:generate
+          - --force
       changed_when: true
       when: laravel_pii_setup
 

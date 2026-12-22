@@ -1,4 +1,4 @@
-# Base IMIS Local Deployment Guide
+# Choma IMIS Linux Deployment Guide
 
 This guide describes how to deploy Base IMIS on the same server where Ansible is running. It covers requirements, local inventory, playbook order, verification, SSH access, Nginx Proxy Manager access, and GeoServer access through an SSH tunnel.
 
@@ -160,15 +160,15 @@ https://github.com/base-imis/ansible_playbook_server_setup
 
 Initial control-node script:
 
-https://github.com/base-imis/ansible_playbook_server_setup/01-setup-control-node-safe.sh
+https://github.com/base-imis/ansible_playbook_server_setup/blob/main/01-setup-control-node-safe.sh
 
-The script installs the control-node tools and then clones the Ansible playbook repository. A separate bootstrap directory is not required. Create the script directly in the current home directory:
+Open the GitHub file `ansible-playbook-server-setup/01-setup-control-node-safe.sh`, select **Raw**, and copy only the script content. In the WinSCP session, open the terminal and run the command above to open `/root/01-setup-control-node-safe.sh` in nano.
 
 ```bash
-sudo nano 01-setup-control-node-safe.sh
+sudo nano /root/01-setup-control-node-safe.sh
 ```
+ Paste the raw script content into nano; do not copy the Markdown code fences or the filename. Save with `Ctrl+O`, press `Enter` to confirm the filename, and exit with `Ctrl+X`.
 
-Open the GitHub file at `ansible-playbook-server-setup/01-setup-control-node-safe.sh`, copy only its raw script content, and paste it into the local file `/root/01-setup-control-node-safe.sh` opened in nano. Do not copy the Markdown code fences or the filename itself. Save with `Ctrl+O`, press `Enter`, and exit with `Ctrl+X`.
 
 Make the file executable and check its syntax:
 
@@ -190,21 +190,11 @@ sudo ./01-setup-control-node-safe.sh
 
 | Prompt                          | Example/default value                                            | Purpose                                                            |
 | ------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Upgrade installed packages now? | `Y` or `y` to skip                                               | Controls whether the script performs a full package upgrade first. |
-| Deployment repository URL       | `https://github.com/base-imis/ansible_playbook_server_setup.git` | Selects the Ansible repository to clone.                           |
-| Repository directory            | `/root/server-setup-ansible`                                     | Selects where the cloned Ansible repository is stored.             |
+| Upgrade installed packages now? | `Y` or `y`                                              | Controls whether the script performs a full package upgrade first. |
+| Deployment repository URL       | `https://github.com/Choma-base-imis/ansible_playbook_server_setup.git` | Selects the Ansible repository to clone.                           |
+| Repository directory            | `/root/ansible-playbook-server-setup`                                     | Selects where the cloned Ansible repository is stored.             |
 
-When the script asks for the deployment repository URL, use:
 
-```text
-https://github.com/base-imis/ansible_playbook_server_setup.git
-```
-
-When it asks for the repository directory, use the default or choose:
-
-```text
-/root/server-setup-ansible
-```
 
 ### What `01-setup-control-node-safe.sh` does
 
@@ -214,7 +204,7 @@ When it asks for the repository directory, use the default or choose:
 4. After the script finishes, enter the cloned Ansible directory:
 
 ```bash
-cd /root/server-setup-ansible
+cd /root/ansible-playbook-server-setup
 ```
 
 ## 4. Run the Initial SSH Script
@@ -222,7 +212,7 @@ cd /root/server-setup-ansible
 After `01-setup-control-node-safe.sh` completes, the Ansible repository has already been cloned and contains the existing `02-ssh.sh` file. Do not create or copy `02-ssh.sh` again. Enter the cloned repository and run the existing file:
 
 ```bash
-cd /root/server-setup-ansible
+cd /root/ansible-playbook-server-setup
 ```
 
 ```bash
@@ -232,14 +222,6 @@ sudo chmod +x 02-ssh.sh
 ```bash
 sudo ./02-ssh.sh
 ```
-
-#### Initial SSH script prompts, values, and purpose
-
-| Prompt                                                    | Example/default value                     | Purpose                                                  |
-| --------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------- |
-| Add a public SSH key to `/root/.ssh/authorized_keys` now? | `y` or `N`                                | Controls whether a PuTTYgen/OpenSSH public key is added. |
-| Public key or file path                                   | Complete `ssh-ed25519` key or `.pub` path | Supplies the public key used for SSH authentication.     |
-| Add another public SSH key?                               | `y` or `N`                                | Controls whether another public key is added.            |
 
 This script prepares the root SSH directory and public-key files on the control server. It does not connect to or modify a separate managed server.
 
@@ -266,6 +248,16 @@ Do not paste a private key into the prompt. A PuTTY private key normally has a `
 
 For a separate managed server, `02-ssh.sh` does not install the public key there. Use the provider console, an existing password-based SSH session, PuTTY, or WinSCP to add the public key to the managed user's `~/.ssh/authorized_keys` file. For the local deployment described in this guide, the control server and target are the same machine.
 
+#### Initial SSH script prompts, values, and purpose
+
+| Prompt                                                    | Example/default value                     | Purpose                                                  |
+| --------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------- |
+| Add a public SSH key to `/root/.ssh/authorized_keys` now? | `y` or `N`                                | Controls whether a PuTTYgen/OpenSSH public key is added. |
+| Public key or file path                                   | Complete `ssh-ed25519` key or `.pub` path | Supplies the public key used for SSH authentication.     |
+| Add another public SSH key?                               | `y` or `N`                                | Controls whether another public key is added.            |
+
+
+
 ### What `02-ssh.sh` does
 
 The script performs the following actions on the control server:
@@ -286,7 +278,7 @@ The script performs the following actions on the control server:
 ## 5. Configure the Local Inventory
 
 ```bash
-cd ~/server-setup-ansible
+cd ~/ansible-playbook-server-setup
 ```
 
 ```bash
@@ -300,7 +292,7 @@ Use this inventory for a local deployment:
 localhost ansible_connection=local
 
 [managed]
-server1 ansible_host=SERVER_IP ansible_user=INITIAL_SSH_USER ansible_port=22
+#server1 ansible_host=SERVER_IP ansible_user=INITIAL_SSH_USER ansible_port=22
 
 
 [hardening_target:children]
@@ -326,11 +318,11 @@ Test the inventory:
 ```bash
 ansible-inventory --graph
 ```
-
+Test for control server:
 ```bash
 ansible control -m ansible.builtin.ping
 ```
-
+Test for managed server:
 ```bash
 ansible managed -m ansible.builtin.ping
 ```
@@ -358,7 +350,7 @@ Verification
 ### 6.1 SSH Hardening
 
 ```bash
-cd ~/server-setup-ansible
+cd ~/ansible-playbook-server-setup
 ```
 
 Run command:
@@ -410,12 +402,12 @@ After the SSH hardening playbook completes:
 Before running the Docker setup:
 
 1. Log out of the root SSH/WinSCP session.
-2. Log in again using the newly created non-root administrative user.
+2. Log in again using the newly created non-root administrative user. Click `Ctrl + H`
 3. Confirm that the new user can run `sudo` commands.
 4. Change to the cloned Ansible repository directory, for example:
 
 ```bash
-  cd /home/imis_user/server-setup-ansible
+  cd /home/imis_user/ansible-playbook-server-setup
 ```
 
 Run command:
@@ -629,8 +621,8 @@ Starts GeoServer locally in Docker, connects it to PostgreSQL, installs extensio
 | Create default printing `config.yml`?           | `yes`                                     | Creates the MapFish Print configuration when absent.           |
 | A4 printing background PDF                      | Required when printing is enabled         | Supplies the A4 print background template.                     |
 | A3 printing background PDF                      | Required when printing is enabled         | Supplies the A3 print background template.                     |
-| GeoServer version                               | `2.28.2`                                  | Selects the GeoServer release.                                 |
-| Container name                                  | `geo`                                     | Names the GeoServer Docker container.                          |
+| GeoServer version                               | `3.0.2`                                  | Selects the GeoServer release.                                 |
+| Container name                                  | `geoserver`                                     | Names the GeoServer Docker container.                          |
 | Docker image name                               | Blank builds `custom-geoserver:<version>` | Selects an existing image or generated custom image.           |
 | Localhost host port                             | `18082`                                   | Maps the GeoServer container port to the host.                 |
 | Nginx Proxy Manager container                   | `nginx-proxy-manager`                     | Selects the NPM container for network integration.             |
@@ -680,23 +672,8 @@ ssh -p 2224 -N -L 80:127.0.0.1:18082 <server_name>@<server_ip>
 http://localhost/geoserver
 ```
 
-### Open GeoServer through Nginx Proxy Manager
 
-1. Open a new Windows Command Prompt window by pressing **Win + R**, typing `cmd`, and pressing **Enter**.
-2. Paste the following command. Replace `<server_name>` with your SSH username and `<server_ip>` with the server IP address:
-
-```cmd
-ssh -p 2224 -N -L 8080:127.0.0.1:80 <server_name>@<server_ip>
-```
-
-3. Press **Enter** and leave this Command Prompt window open. The tunnel is active while this window is running.
-4. Open a web browser, click the address bar, enter the following URL, and press **Enter**:
-
-```text
-http://localhost:8080/geoserver
-```
-
-The `18082` tunnel accesses GeoServer directly. The local `8080` tunnel forwards to the server's Nginx Proxy Manager HTTP listener, which then proxies to the GeoServer container at `geoserver:8080`.
+The `18082` tunnel accesses GeoServer directly. The local `80` tunnel forwards to the server's Nginx Proxy Manager HTTP listener, which then proxies to the GeoServer container at `geoserver:80`.
 
 ### Get the GeoServer AuthKey
 
@@ -719,63 +696,6 @@ To locate the AuthKey user from the GeoServer web console:
 
 The web console identifies the AuthKey user, while the generated UUID is read from `users.xml` on the server.
 
-### Load the GeoServer workspace from the server
-
-Run the workspace importer from the server. It creates a Python virtual environment, installs the required package, and starts the interactive workspace import process:
-
-Run commands:
-
-```bash
-sudo apt update
-```
-
-```bash
-sudo apt install -y python3-pip python3.12-venv
-```
-
-```bash
-cd /home/imis_user/server-setup-ansible/files/geoserver_workspace/workspace_manifest_tool
-```
-
-```bash
-chmod +x run_workspace_manifest_tool.sh
-```
-
-```bash
-./run_workspace_manifest_tool.sh
-```
-
-Follow the prompts to select the workspace manifest and enter the destination GeoServer and PostgreSQL connection details. The target database, user, schema, and required PostGIS extensions must already exist before importing the workspace.
-
-The workspace importer defaults the target GeoServer URL to `http://localhost/geoserver`. Keep this SSH tunnel running in another terminal while creating the workspace, layers, and styles:
-
-```bash
-ssh -p 2224 -N -L 80:127.0.0.1:18082 <admin_user>@<server_ip>
-```
-
-The tunnel must remain open for the importer to communicate with GeoServer.
-
-### Apply GeoServer `.env`-only changes
-
-If only `/home/imis_user/geoserver/.env` was changed, recreate the GeoServer
-service so Docker Compose reads the updated environment values. A rebuild is
-not required for environment-only changes:
-
-Run command:
-
-```bash
-cd /home/imis_user/geoserver
-```
-
-```bash
-sudo docker compose up -d --force-recreate --no-build geoserver
-```
-
-```bash
-sudo docker compose ps geoserver
-```
-
-Use `--build` only when the Dockerfile or image contents also changed.
 
 #### GeoServer CORS prompts, values, and purpose
 
@@ -831,12 +751,71 @@ The Advanced configuration redirects `/geoserver` to `/geoserver/`, forwards Geo
 
 After saving the proxy host, use the Nginx Proxy Manager tunnel described above and open `http://localhost:8080/geoserver` in the browser.
 
+### Load the GeoServer workspace from the server
+
+Run the workspace importer from the server. It creates a Python virtual environment, installs the required package, and starts the interactive workspace import process:
+
+Run commands:
+
+```bash
+sudo apt update
+```
+
+```bash
+sudo apt install -y python3-pip python3.12-venv
+```
+
+```bash
+cd /home/imis_user/ansible-playbook-server-setup/files/geoserver_workspace/workspace_manifest_tool
+```
+
+```bash
+chmod +x run_workspace_manifest_tool.sh
+```
+
+```bash
+./run_workspace_manifest_tool.sh
+```
+
+Follow the prompts to select the workspace manifest and enter the destination GeoServer and PostgreSQL connection details. The target database, user, schema, and required PostGIS extensions must already exist before importing the workspace.
+
+The workspace importer defaults the target GeoServer URL to `http://localhost/geoserver`. Keep this SSH tunnel running in another terminal while creating the workspace, layers, and styles:
+
+```bash
+ssh -p 2224 -N -L 80:127.0.0.1:18082 <admin_user>@<server_ip>
+```
+
+The tunnel must remain open for the importer to communicate with GeoServer.
+
+### Apply GeoServer `.env`-only changes
+
+If only `/home/imis_user/geoserver/.env` was changed, recreate the GeoServer
+service so Docker Compose reads the updated environment values. A rebuild is
+not required for environment-only changes:
+
+Run command:
+
+```bash
+cd /home/imis_user/geoserver
+```
+
+```bash
+sudo docker compose up -d --force-recreate --no-build geoserver
+```
+
+```bash
+sudo docker compose ps geoserver
+```
+
+Use `--build` only when the Dockerfile or image contents also changed.
+
+
 ## 7. Shared Nginx Initial Setup
 
 Return to the Ansible repository directory:
 
 ```bash
-cd /home/imis_user/server-setup-ansible
+cd /home/imis_user/ansible-playbook-server-setup
 ```
 
 Run command:
